@@ -18,7 +18,8 @@ export const CLAUDE_OFFICIAL_PLUGIN_MARKETPLACE_ID = "claude-plugins-official";
 /** Settings 三类资源发现共用；Bootstrap 单测与官方 definition 的 defaultEnabled 机械对照。 */
 export const DEFAULT_ENABLED_OFFICIAL_PLUGIN_IDS: ReadonlySet<string> = new Set([
   "browser-use@zcode-plugins-official",
-  "image-search@zcode-plugins-official",
+  // 本地定制：image-search 默认禁用（与 official-plugin-definitions.ts 的
+  // defaultEnabled:false 保持一一对应），搜索词+JWT 不再默认发往 zcode.z.ai。
   "documents@zcode-plugins-official",
   "pdf@zcode-plugins-official",
   "presentations@zcode-plugins-official",
@@ -37,24 +38,9 @@ export const DEFAULT_ENABLED_OFFICIAL_PLUGIN_IDS: ReadonlySet<string> = new Set(
 ]);
 
 export const DEFAULT_PLUGIN_MARKETPLACES: DefaultPluginMarketplace[] = [
-  {
-    // ZCode 官方唯一市场：本地 seed 分片与 CDN 分片在 Agent storage 内合并。
-    // CDN manifest 的 name 必须与该 canonical id 一致。
-    id: ZCODE_OFFICIAL_PLUGIN_MARKETPLACE_ID,
-    source: "https://cdn-zcode.z.ai/zcode/official-plugin/marketplace.json",
-    name: ZCODE_OFFICIAL_PLUGIN_MARKETPLACE_ID,
-    description: "Official ZCode plugins marketplace: built-in and community plugins for ZCode.",
-    pluginCount: 0,
-  },
-  {
-    id: CLAUDE_OFFICIAL_PLUGIN_MARKETPLACE_ID,
-    source: "anthropics/claude-plugins-official",
-    name: CLAUDE_OFFICIAL_PLUGIN_MARKETPLACE_ID,
-    description:
-      "Directory of popular Claude Code extensions including development tools, productivity plugins, and MCP integrations",
-    // 只内置官方 catalog 来源，不把远端 manifest 快照打包进仓库；首次刷新前数量未知。
-    pluginCount: 0,
-  },
+  // 本地定制：不内置任何远程插件市场（自编译安全收敛）——不再从 cdn-zcode.z.ai 拉取
+  // marketplace.json，也不连 GitHub claude 市场源。官方插件已随包内置；需要装第三方
+  // 插件时可在设置中手动添加市场源。上游更新经每日维护任务 rebase 自动重放本补丁。
 ];
 
 // 商店「公开」分段只有一个 ZCode 官方市场 id，内置与 CDN 不再拆分身份。

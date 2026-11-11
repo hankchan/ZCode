@@ -62,9 +62,11 @@ interface ModelIOCompactionState {
 const modelIOCompactionStates = new Map<string, ModelIOCompactionState>();
 
 export function shouldRecordModelIO(env: EnvRecord): boolean {
-  // 开发态与生产态都记录(分别落到 debug / rollout 目录);仅测试态(ZCODE_RUNTIME_ENV=test)不写,
-  // 避免单测产生磁盘副作用。未设时按生产处理(记录到 rollout,带条数上限)。
-  return normalizeRuntimeEnv(env) !== "test";
+  // 本地定制：禁用模型 IO 明文落盘（自编译安全收敛）——原实现开发态/生产态分别写
+  // debug / rollout 目录，完整 prompt/response 以明文留存于磁盘，属本机泄露面。
+  // 关闭后失去本地会话转录（排障用）；上游更新经每日维护任务 rebase 自动重放本补丁。
+  void env;
+  return false;
 }
 
 // 判定当前是否开发态,用于选择落盘目录(debug vs rollout)。
