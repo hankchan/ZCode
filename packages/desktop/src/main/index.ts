@@ -1283,7 +1283,9 @@ const webRemoteControlManager = createWebRemoteControlManager({
       });
     },
   },
-  featureGate: createWebRemoteControlFeatureGate(),
+  // 本地定制：永久禁用手机远控（自编译版安全收敛）。relay 链路（ws2 + 全部 HTTP 端点）
+  // 在二进制层面走不通；上游更新经每日维护任务 rebase 自动重放本补丁。
+  featureGate: createWebRemoteControlFeatureGate(false),
   logger,
   relayMessageLogger: webRemoteControlRelayLogger,
   platformHandlers: {
