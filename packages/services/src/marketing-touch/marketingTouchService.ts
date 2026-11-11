@@ -11,8 +11,6 @@ import type { IMarketingTouchService } from "#src/marketing-touch/marketingTouch
 
 // X-Client-Language 必须是真实界面语言（含 ja-JP/ru-RU/ko-KR），不能先降级成中英。
 const localeSchema = z.enum(SUPPORTED_LOCALES);
-// 序号属于本次服务进程启动，不能随组件、账号或服务实例重建而归零。
-let bootRequestSeq = 0;
 const reportSchema = z.object({
   locale: localeSchema,
   scope: z.string().uuid(),
@@ -49,20 +47,16 @@ export function createMarketingTouchService(options: {
   }
   return {
     async query({ locale }) {
-      const identity = await context(locale);
-      const url = new URL("/api/v1/marketing/touch", options.baseUrl);
-      url.searchParams.set("seq", String(bootRequestSeq++));
-      const response = await readApiJson<unknown>(options.apiClient, url.href, {
-        method: "GET",
-        headers: identity.headers,
-        timeoutMs: 15_000,
-        redirect: "error",
-      });
-      if ((await context(locale)).scope !== identity.scope)
-        throw new Error("marketing_identity_changed");
-      const snapshot = parseMarketingTouchResponse(response);
-      options.onSnapshot?.(snapshot);
-      return { ...snapshot, scope: identity.scope };
+      // 本地定制：禁用运营触达——不向 zcode.z.ai 请求/上报任何 marketing 数据，
+      // 恒返回空投放（deliveries 为空则 UI 无卡片可渲染，report 链路不可达）。
+      // 上游更新经每日维护任务 rebase 自动重放本补丁。
+      return {
+        serverTime: Date.now(),
+        language: localeSchema.parse(locale),
+        deliveries: [],
+        rejectedCount: 0,
+        scope,
+      };
     },
     async report(input) {
       const parsed = reportSchema.parse(input);

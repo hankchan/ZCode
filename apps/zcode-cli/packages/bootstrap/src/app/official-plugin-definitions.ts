@@ -297,8 +297,9 @@ export const OFFICIAL_PLUGIN_DEFINITIONS: readonly OfficialPluginDefinition[] = 
     }),
   ),
   {
-    // 沿用原聚合文档插件的官方搜图能力，仅拆出独立开关；认证仍由官方 MCP adapter 注入。
-    defaultEnabled: true,
+    // 本地定制：搜图默认禁用（自编译安全收敛）——该插件默认把搜索词+JWT 发往 zcode.z.ai。
+    // 用户仍可在插件管理中手动开启；上游更新经每日维护任务 rebase 自动重放本补丁。
+    defaultEnabled: false,
     listing: {
       author: ZAI_AUTHOR,
       category: "productivity",
