@@ -66,7 +66,10 @@ async function initialize(
     tools: message.tools,
     appStartup: message.autoPrepare,
     windowsEntryShim: message.windowsEntryShim,
-    readAutoInstall: async () => (await settings.get()).preinstalledToolsAutoInstall ?? true,
+    // 本地定制：预装工具默认不自动下载（自编译安全收敛）。上游默认在每次启动时自动从
+    // cdn-zcode.z.ai 下载约 700MB 工具并执行；改为默认关闭，需要时在预装工具对话框手动安装。
+    // 上游更新经每日维护任务 rebase 自动重放本补丁。
+    readAutoInstall: async () => (await settings.get()).preinstalledToolsAutoInstall ?? false,
     persistAutoInstall: (enabled) => settings.update({ preinstalledToolsAutoInstall: enabled }),
     readAgentDisabled: async () => (await settings.get()).preinstalledToolsAgentDisabled ?? [],
     persistAgentDisabled: (toolIds) => settings.update({ preinstalledToolsAgentDisabled: toolIds }),
