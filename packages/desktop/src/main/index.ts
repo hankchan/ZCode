@@ -344,22 +344,28 @@ observeCredentialKeyFailures((diagnostic) =>
 // 修复：Main 在首次访问凭据前开启（全平台）：未绑定来源的目录回退到私有文件密钥；已绑定来源且
 // 密钥确定拿不到时，后台备份并清空凭据库、解除绑定，用户重新登录即可。界面不提示，只记日志。
 // Host/内置 CLI 经凭据桥跟随 Main；独立 CLI、Server 不开启。
-const fallbackEnabled = enablePrivateFileKeyFallback({
-  onFallback: (diagnostic) =>
-    logger.warn("[credential] 系统凭据库不可用，已改用私有文件密钥", {
-      ...diagnostic,
-      platform: process.platform,
-    }),
-  onReset: ({ status, ...event }) => {
-    const detail = { ...event, platform: process.platform };
-    if (status === "reset")
-      logger.info("[credential] 凭据密钥不可用，已备份并重置凭据存储", detail);
-    else if (status === "failed") logger.warn("[credential] 凭据存储自动重置失败", detail);
-    else logger.info("[credential] 凭据存储自动重置已放弃（锁内复核不再满足）", detail);
-  },
-});
-if (!fallbackEnabled) {
-  logger.warn("[credential] 凭据已在回退开启前被访问，本次进程保持系统凭据库规则");
+// 本地定制：恢复为仅 Linux 启用（自编译安全收敛）。上游 v4 把文件密钥回退扩到全平台——
+// Windows/macOS 上系统凭据库不可用时会静默改用与密文同目录的文件密钥（仅混淆级保护），已绑定
+// 目录在密钥拿不到时还会静默清空凭据库并登出。非 Linux 平台现在回到 fail-closed：凭据保存
+// 明确失败，由用户手动处理，不再静默降级。上游更新经每日维护任务 rebase 自动重放本补丁。
+if (process.platform === "linux") {
+  const fallbackEnabled = enablePrivateFileKeyFallback({
+    onFallback: (diagnostic) =>
+      logger.warn("[credential] 系统凭据库不可用，已改用私有文件密钥", {
+        ...diagnostic,
+        platform: process.platform,
+      }),
+    onReset: ({ status, ...event }) => {
+      const detail = { ...event, platform: process.platform };
+      if (status === "reset")
+        logger.info("[credential] 凭据密钥不可用，已备份并重置凭据存储", detail);
+      else if (status === "failed") logger.warn("[credential] 凭据存储自动重置失败", detail);
+      else logger.info("[credential] 凭据存储自动重置已放弃（锁内复核不再满足）", detail);
+    },
+  });
+  if (!fallbackEnabled) {
+    logger.warn("[credential] 凭据已在回退开启前被访问，本次进程保持系统凭据库规则");
+  }
 }
 
 registerLocalMediaPreviewScheme(protocol, [
