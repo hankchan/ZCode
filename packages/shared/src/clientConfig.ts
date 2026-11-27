@@ -63,6 +63,9 @@ function parseDraftModelMigrationNotice(value: unknown): DraftModelMigrationNoti
   return entries.length > 0 ? Object.fromEntries(entries) : undefined;
 }
 
+// 本地定制：本构建不再调用下面的解析器（草稿模型迁移已在 parseClientConfigResponse 固定关闭）。
+// 保留上游实现是为了让每日 rebase 少冲突，不是遗漏。
+// eslint-disable-next-line no-unused-vars
 function parseDraftModelMigration(value: unknown): DraftModelMigrationRule | null {
   const rule = draftModelMigrationSchema.safeParse(value).data;
   if (!rule) return null;
@@ -139,7 +142,11 @@ export function parseClientConfigResponse(payload: unknown): ClientConfigRespons
       uiPluginRecommendations:
         uiPluginRecommendationsSchema.safeParse(configs?.uiPluginRecommendations).data ?? [],
       zsrcUrl: zsrcSchema.safeParse(configs?.zsrc).data?.url ?? null,
-      draftModelMigration: parseDraftModelMigration(configs?.draftModelMigration),
+      // 本地定制：忽略服务端下发的草稿模型迁移规则（自编译安全收敛）。上游允许运营通过
+      // /api/v1/client/configs 静默把官方 Provider 的默认模型换成指定模型且没有关闭开关；
+      // 固定为 null 后规则不生效，同通道的其他字段不受影响。
+      // 上游更新经每日维护任务 rebase 自动重放本补丁。
+      draftModelMigration: null,
       codingPlanBoosterPack: {
         bigmodel: boosterPack?.bigmodel === true,
         zai: boosterPack?.zai === true,
